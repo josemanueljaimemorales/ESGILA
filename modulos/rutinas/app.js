@@ -2,6 +2,8 @@ let data = [];
 let NP = {};
 let OBL = [];
 let clubAthletes = new Set();
+let PADRON = {}; // nombre normalizado → {nivel, grupo}, de trabajo_gav.xlsx
+const normNombre = v => String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toUpperCase().replace(/\s+/g," ");
 
 const screen = document.getElementById("screen");
 
@@ -37,8 +39,9 @@ async function loadClubAthletes(){
       if(url.includes("trabajo_gav")){
         const rows=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,defval:""});
         const h=(rows[0]||[]).map(v=>String(v).trim().toUpperCase());
-        const i=h.indexOf("NOMBRE");
-        if(i>=0) rows.slice(1).forEach(row=>{const n=String(row[i]||"").trim().toUpperCase();if(n)names.add(n);});
+        const i=h.indexOf("NOMBRE"), iN=h.indexOf("NIVEL"), iG=h.indexOf("GRUPO");
+        if(i>=0) rows.slice(1).forEach(row=>{const n=String(row[i]||"").trim().toUpperCase();if(n)names.add(n);
+          if(n)PADRON[normNombre(n)]={nivel:iN>=0?String(row[iN]??"").trim():"",grupo:iG>=0?String(row[iG]??"").trim():""};});
       }else{
         const rows=XLSX.utils.sheet_to_json(w.Sheets["NORMATIVOS"],{header:1,defval:""});
         (rows[0]||[]).slice(2).forEach(v=>{const n=String(v||"").trim().toUpperCase();if(n)names.add(n);});
@@ -71,9 +74,19 @@ ${data.length===0 ? `<div class="dataNotice">El archivo de rutinas actual no con
 `;
 }
 
+// Grupo, nivel y atleta en listas desplegables; abajo, solo los del grupo o nivel elegido (Manu, 28-nov-2026).
+if(window.SELATL) SELATL.config("rut-libres",{alElegir:v=>showAparatos(v),alCambiar:()=>showAthletes()});
 function showAthletes(){
 const athletes = [...new Set(data.map(d=>d["ATLETA"]))];
 screen.innerHTML = `<div class="back" onclick="showHome()">⬅️</div>`;
+if(window.SELATL){
+const items = athletes.map(a=>{const p=PADRON[normNombre(a)]||{};return {v:a,nivel:p.nivel||"",grupo:p.grupo||""};});
+screen.insertAdjacentHTML("beforeend", SELATL.html("rut-libres", items));
+SELATL.filtrados("rut-libres", items).forEach(it=>{
+screen.insertAdjacentHTML("beforeend", `<div class="button" onclick="showAparatos('${it.v}')">${it.v}</div>`);
+});
+return;
+}
 athletes.forEach(a=>{
 screen.innerHTML += `<div class="button" onclick="showAparatos('${a}')">${a}</div>`;
 });
