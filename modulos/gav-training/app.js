@@ -106,9 +106,20 @@ function showGroupAparato(g,a){
  document.getElementById("content").innerHTML=html;
 }
 
+// Grupo, nivel y atleta en listas desplegables; abajo, solo los del grupo o nivel elegido (Manu, 28-nov-2026).
+if(window.SELATL) SELATL.config("training",{alElegir:v=>showAthlete(+v),alCambiar:()=>showAthletes()});
 function showAthletes(){
  setBack("showHome()");
  let html="";
+ if(window.SELATL){
+   const items=dataApp.map((a,i)=>({v:String(i),t:a.nombre,nivel:a.nivel,grupo:a.grupo}));
+   html=SELATL.html("training",items);
+   SELATL.filtrados("training",items).forEach(it=>{
+     html+=`<button onclick="showAthlete(${it.v})">${dataApp[it.v].nombre}</button>`;
+   });
+   document.getElementById("content").innerHTML=html;
+   return;
+ }
  dataApp.forEach((a,i)=>{
    html+=`<button onclick="showAthlete(${i})">${a.nombre}</button>`;
  });

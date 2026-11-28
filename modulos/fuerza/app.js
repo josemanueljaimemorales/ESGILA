@@ -1,6 +1,7 @@
 let data=[];
 let listaActual=[];
 let clubAthletes=[];
+let padronFuerza={}; // nombre en mayúsculas → {nivel, grupo}, de trabajo_gav.xlsx
 
 function render(html){
 document.getElementById('app').innerHTML = html;
@@ -45,8 +46,9 @@ async function loadClubAthletes(){
         const sh=w.Sheets[w.SheetNames[0]];
         const rows=XLSX.utils.sheet_to_json(sh,{header:1,defval:''});
         const h=(rows[0]||[]).map(v=>String(v).trim().toUpperCase());
-        const idx=h.indexOf('NOMBRE');
-        if(idx>=0) rows.slice(1).forEach(row=>{const n=String(row[idx]||'').trim(); if(n && !names.has(n.toUpperCase())) names.set(n.toUpperCase(),n);});
+        const idx=h.indexOf('NOMBRE'), iN=h.indexOf('NIVEL'), iG=h.indexOf('GRUPO');
+        if(idx>=0) rows.slice(1).forEach(row=>{const n=String(row[idx]||'').trim(); if(n && !names.has(n.toUpperCase())) names.set(n.toUpperCase(),n);
+          if(n) padronFuerza[n.toUpperCase()]={nivel:iN>=0?String(row[iN]??'').trim():'',grupo:iG>=0?String(row[iG]??'').trim():''};});
       }else{
         const sh=w.Sheets['NORMATIVOS'];
         const rows=XLSX.utils.sheet_to_json(sh,{header:1,defval:''});
@@ -57,9 +59,16 @@ async function loadClubAthletes(){
   clubAthletes=[...names.values()].sort((a,b)=>a.localeCompare(b,'es'));
 }
 
+// Grupo, nivel y atleta en listas desplegables; abajo, solo los del grupo o nivel elegido (Manu, 28-nov-2026).
+if(window.SELATL) SELATL.config('fuerza',{alElegir:v=>seleccionarAtleta(v),alCambiar:()=>renderAthletes()});
 function renderAthletes(){
   const box=document.querySelector('.atletas');
   if(!box) return;
+  if(window.SELATL && clubAthletes.length){
+    const items=clubAthletes.map(n=>{const p=padronFuerza[String(n).toUpperCase()]||{};return {v:n,nivel:p.nivel||'',grupo:p.grupo||''};});
+    box.innerHTML=SELATL.html('fuerza',items)+SELATL.filtrados('fuerza',items).map(it=>`<button onclick="seleccionarAtleta('${String(it.v).replace(/\\/g,'\\\\').replace(/'/g,"\\'") }')">${it.v}</button>`).join('');
+    return;
+  }
   box.innerHTML=clubAthletes.length
     ? clubAthletes.map(n=>`<button onclick="seleccionarAtleta('${String(n).replace(/\\/g,'\\\\').replace(/'/g,"\\'") }')">${n}</button>`).join('')
     : '<div class="empty-athletes">No se encontraron atletas ESGILA.</div>';
